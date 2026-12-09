@@ -1,0 +1,96 @@
+ORG 0100H
+
+PORT_A      EQU 00H
+PORT_B      EQU 02H
+PORT_C      EQU 04H
+CTRL_PORT   EQU 06H
+
+START:
+    XOR AX, AX
+    MOV DS, AX
+
+    MOV AL, 99H
+    OUT CTRL_PORT, AL
+
+    MOV AL, 00H
+    OUT PORT_B, AL
+
+MAIN_LOOP:
+    IN  AL, PORT_A
+    AND AL, 0FH
+    MOV BL, AL
+
+    IN  AL, PORT_C
+    MOV DL, AL
+    AND AL, 0FH
+    MOV BH, AL
+
+    MOV CL, 04H
+    SHR DL, CL
+    AND DL, 0FH
+
+    MOV [2050H], BL
+    MOV [2051H], BH
+    MOV [2052H], DL
+
+    MOV AL, BL
+    ADD AL, BH
+    ADD AL, DL
+    MOV [2053H], AL
+
+    MOV DH, BL
+    MOV CH, 01H
+
+    CMP BH, DH
+    JB  CHECK_CAND3
+    JA  CAND2_LEADS
+    MOV CH, 08H
+    JMP CHECK_CAND3
+
+CAND2_LEADS:
+    MOV DH, BH
+    MOV CH, 02H
+
+CHECK_CAND3:
+    CMP DL, DH
+    JB  STORE_RESULT
+    JA  CAND3_LEADS
+    MOV CH, 08H
+    JMP STORE_RESULT
+
+CAND3_LEADS:
+    MOV DH, DL
+    MOV CH, 04H
+
+STORE_RESULT:
+    CMP BYTE [2053H], 00H
+    JNE WRITE_OUTPUT
+    MOV DH, 00H
+    MOV CH, 00H
+
+WRITE_OUTPUT:
+    MOV [2054H], DH
+    MOV AL, 00H
+    CMP CH, 01H
+    JNE CHK_W2
+    MOV AL, 01H
+    JMP SAVE_WIN
+CHK_W2:
+    CMP CH, 02H
+    JNE CHK_W3
+    MOV AL, 02H
+    JMP SAVE_WIN
+CHK_W3:
+    CMP CH, 04H
+    JNE SAVE_WIN
+    MOV AL, 03H
+SAVE_WIN:
+    MOV [2055H], AL
+
+    MOV AL, DH
+    MOV CL, 04H
+    SHL AL, CL
+    OR  AL, CH
+    OUT PORT_B, AL
+
+    JMP MAIN_LOOP
